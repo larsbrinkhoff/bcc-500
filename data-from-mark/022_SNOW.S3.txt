@@ -1,0 +1,438 @@
+       :(FAST)
+*SNOBALL CCP TYPE PROGRAM TO PUNCH DIODE BOARDS
+HELP
+       OUTPUT = ''
+       OUTPUT ='WHEN IT ASKS FOR BOARD NUMBERS A PRINTX BOARD WILL BE PRINTED'
+       OUTPUT = "IF THE BOARD NUMBER IS SUFFEXED WITH A 'P', AND A TELLER"
+       OUTPUT = "WILL BE PRINTED IF IT IS SUFFEXED WITH A 'T'"
+       OUTPUT = ''
+       OUTPUTC = "A COMMON BOARD WILL BE PUNCHED IF A 'C' APPERAS"
+       OUTPUT = "IN THE LIST. IF A REVISION IS INDICATED THEN THIS SHOULD"
+       OUTPUT = "BE DONE BY SAYING 'P.NO' WHEN IT ASKS FOR "
+       OUTPUT = "A LIST OF BOARDS TO BE PUNCHED"
+       :(END)
+FAST
+       FAST = 'ON'
+REDOWITHNEWQDUMP
+START
+       STARTTIME = CLOCK('0')
+       OUTPUT = ''
+       OUTPUT = ''
+       OUTPUT = ''
+       OUTPUT = ''
+       OUTPUT = ''
+       OUTPUT = ''
+       OUTPUT  = ''
+       OUTPUT = ''
+       OUTPUT = ''
+       OUTPUT = ''
+       OUTPUT = ''
+       OUTPUT = ''
+       RECORDFILE = OPENOUT('TELETYPE')
+       ASSIGN('RECORD',RECORDFILE)
+       ON = 'ON'
+       BL20 = '                    '
+       BL100 = BL20 BL20 BL20 BL20 BL20
+       THETIME = DATE(0) ', ' TIME(0)
+       BCCBN = ' BERKELEY COMPUTER CORP. ' THETIME ' BD. NO: '
+       OUTPUT = THETIME
+       DEFINE('SW(SW)')
+       DEFINE('DF(DF)')
+       DEFINE('AFTL(AFTL)')
+       DEFINE('PRF(PRF)')
+       DEFINE('QLOAD(QLOAD)')
+       DEFINE('QRAT(QRAT)')
+       DEFINE('QTH(QTH)')
+       DEFINE('JRD(JRD)')
+       DEFINE('SETUPDOCNO()')
+       O = REM . OUTPUT
+       NUMBER = SPAN(@DIGITS)
+       ATOM = SPAN(@DIGITS @ALPHABET)
+       @S = '' ! SPAN(' ')
+       CHAR('INPUT')
+ILP
+       FILE = INFILE
+       ICHAR = INPUT
+       OUTPUT =''
+       ICHAR ';'               :S(ISSC)
+       FILELIST = FILELIST ';;T' FILE
+       ICHAR ','       :F(BACK)S(ILP)
+ISSC
+       SIMFLIST = ';;T' FILE SIMFLIST   :(ILP)
+*
+*
+BACK
+       LINE('INPUT')
+       OUTPUT = ''
+       OUTPUTC = "BOARD NUMBERS (ZERO INDEXED, OCTAL) ARE: "
+       BNOX = ',' INPUT ','
+       OUTPUT = ''
+NACN
+       OUTPUTC = 'MICROPROCESSOR NAME IS: '
+       UNIT = INPUT
+       UNIT '.' :F(ACN)
+       OUTPUT = "PERIOD IN MICROPROCESSOR NAME IS ILLEGAL"   :(NACN)
+ACN
+       OUTPUT = ''
+       OUTPUTC = 'TAPE UNIT IS: '
+       TAPEUNIT = INPUT
+       OUTPUT = ''
+       OUTPUTC = 'TAPE NAME IS: '
+       TAPENAME = INPUT
+GPA
+       OUTPUT = ''
+       OUTPUTC = "PUNCH ON UTP OR AT STANFORD? "
+       PLACE = INPUTC
+       'STANFORD' PLACE 'TANFORD' . OUTPUT :S(FPL)
+       'UTP' PLACE 'TP' . OUTPUT :F(GPA)
+FPL
+       OUTPUT = ''
+TRA
+       LOGIN()         :S(SP2)
+       OUTPUT = 'LOGIN FAILED - TRY AGAIN? '
+       INPUT 'YES'             :S(TRA)F(END)
+SP2
+       OUTPUT = 'BEGIN RUN'
+       SW('CHANGE DRUM ASG TO 2048.')
+       RECLINE NUMBER . DRUMA
+       OUTPUT =  RECLINE
+       QTH('/QDUMP')         :S(QDE)
+       FAST 'ON'       :S(AFAST)
+       QRAT('LOVE')
+       QRAT('PRPTP')
+       QRAT('XLATE')
+       QRAT('PAPER')
+       QRAT('DYLAN')
+       QRAT('GROK')
+       JRD('PX1')
+       JRD('PX2')
+       JRD('PX3')
+       JRD('PX4')
+       JRD('PX5')
+AFAST
+       JRD('PCOM')
+       JRD('PRXTR')
+       JRD('DIMS')
+       JRD('PLEAD')
+       JRD('SCOD')
+       JRD('MAKED')
+       JRD('FNARP')
+       JRD('PTLOG')
+       FAST 'ON' :F(WFAST)
+       SW("KDF.R(PIRTLE)QPDAT.'/$QPDATA'.F.")
+       JRD('QDUMP')
+WFAST
+QDE
+ FOOF = '1234567890'
+       CRLF = '&M&J'
+       PLIST = ''
+       CLIST = ''
+       CLIST = CLIST "/*RUN          P"  CRLF
+ CLIST = CLIST "//" UNIT  "  JOB (C893BCC,211,3.7,2,,,,T),'HECKEL BCC'".
+       ",MSGLEVEL=1" CRLF
+ CLIST = CLIST "//JOBLIB DD DSNAME=SYS2.PROGLIB,DISP=(OLD,PASS)" CRLF
+ CLIST = CLIST "//STEP EXEC TAPEDUMP" CRLF
+ CLIST = CLIST .
+       "//GO.TWO DD UNIT=TAPE7,DCB=(TRTCH=C,DEN=1),LABEL=(01,BLP)" CLRF
+       NN = '00'
+SLOP
+       FILELIST1 ';T/'  BREAK(';') . SILE = ''         :F(NS)
+       QTH("/" SILE )          :F(ABORT)
+       RECLINE ": S,3"         :S(QOV)
+       FILELIST = ";;T/" SILE FILELIST :(SLOP)
+QOV
+       SWITCH = 'ON'
+       PRF("/" SILE )
+       SW("MICRO.'/" SILE "'.'/O" SILE "','/E" SILE "'.")
+       SW("RECOVER FROM FILE '/FNARP'.CONTINUE .")
+       SW("'/O" SILE  "'.'/B" SILE "'.")
+       SWITCH = NORMALSW
+       FILELIST  = ';;T/B' SILE FILELIST       :(SLOP)
+       PRF('/E' SILE)
+NS
+KL     FILELIST ';;T' =';0;T'          :S(KL)
+       FILELIST POS(0) ';' = ''
+       FILELIST  = FILELIST '.'
+       FILELIST '..' RPOS(0) = '.'
+       FILELIST POS(0) '0;T' BREAK(';.') . FFILE
+       QTH(FFILE)      :F(NOFF)
+       SWITCH = 'ON'
+       RECLINE ": S,4"         :F(NOFF)
+       SW( FFILE ".")            :(DCON)
+NOFF
+       SW("/DIMS." FILELIST)
+       SW(";U%K.INIT;U")
+DCON
+       SW(";U%K.")
+       SWITCH = NORMALSW
+       SW("PRINT;U'/P" UNIT "'.")
+       OUTPUT = ''
+       OUTPUT = ''
+       I = -1
+XLP
+       I = I + 1
+GAT    I ARB . N '8' ARB . M = N + 1 '0' M   :S(GAT)
+       BNOX NOTANY(@DIGITS) I NOTANY(@DIGITS)  :F(XLC1)
+       SW("'/" I  UNIT I "'.")      :(XLC2)
+XLC1
+       SW("'NOTHING'.")
+XLC2
+       RECLINE '$'         :F(XLP)
+       SW("%F")
+       QTH('/QDUMP') :S(WOW)
+       SW('QRUN.')
+       QLOAD('LOVE')
+       QLOAD('DYLAN')
+       QLOAD('XLATE')
+       QLOAD("PRPTP")
+       QLOAD("PAPER")
+       QLOAD("GROK")
+       SW(".LOVE;G'NOTHING'.200.200.")
+       SW("'/PX1','/PX2','/PX3','/PX4','/PX5'.")
+       SW("NOP<CALL* INIT%W")
+       SW(".LOVE2/100B5* INIT&M")
+       SW("%FDUMP ON FILE '/QDUMP'.")
+***    SW("KDF.W(PIRTLE,PCH)QPDAT.'/$QPDATA'.W(PIRTLE,PCH)QDUMP;F.")
+       DF('/PX1')
+       DF('/PX2')
+       DF('/PX3')
+       DF('/PX4')
+       DF('/PX5')
+WOW
+       SW("RECOVER FROM FILE '/QDUMP'.")
+       SW("CONTINUE .")
+LOOP
+       MANU = 'T'
+     BNOX (NUMBER . BD (SPAN('PT') . MANU ! '') ANY(',.')) = '' :S(SSPP)
+*
+*PUNCH COMMON TAPES IF XC SEPERATED BY COMMAS
+       BNOX 'C' =''                        :F(FIN)
+       BNOX 'CP' :S(NOTEL)
+       SW(".PRPTP;G'TELETYPE','/TM'.")
+       TEMP = "NE00016-T1 V" RV BCCBN "COMMON AREA - TELLER "
+       SW(TEMP "&D")
+       NN = NN + 1
+       ('00' NN) LEN(2) . NN RPOS(0)
+ CLIST = CLIST "//GO.FT11F0" NN " DD DSNAME=C893." "TCOM" RV .
+        ",VOLUME=SER=SYS14,DISP=(NEW,KEEP)" CRLF
+       PLIST = PLIST TEMP CRLF
+       SW(".XLATE;G'/PCOM','/TTCOM'.N")
+       SW(".COPYN;G'/TCOMMON'.")
+       SW("'/TM','/PLEAD','/TTCOM','/SCOD','/PLEAD','/TM','/PLEAD'.")
+       AFTL("/TCOMMON")
+       BNOX 'CT'               :S(LOOP)
+NOTEL
+       SW(".DYLAN;G'/PCOM','/UT'.")
+       SW(".XLATE;G'/UT'.'/PXCOM'.N")
+       SW(".PRPTP;G'TELETYPE','/PM'.")
+       TEMP = "  NE00016-T2 V" RV BCCBN "COMMON AREA - PRINTX  "
+       SW(TEMP "&D")
+       NN = NN + 1
+       ('00' NN) LEN(2) . NN RPOS(0)
+ CLIST = CLIST "//GO.FT11F0" NN " DD DSNAME=C893." "PCOM" RV .
+        ",VOLUME=SER=SYS14,DISP=(NEW,KEEP)" CRLF
+       PLIST = PLIST TEMP CRLF
+       SW(".COPYN;G'/PCOMMON'.")
+       SW("'/PM','/PLEAD','/PXCOM','/SCOD','/PLEAD','/PM','/PLEAD'.")
+       AFTL("/PCOMMON")
+       :(LOOP)
+FIN
+       SW('%F')
+       SW("RESET.KDF.W(PIRTLE,PCH)PTLOG;F.")
+       OUTPUT = CRLF CRLF CRLF CRLF CRLF CRLF CRLF CRLF CRLF
+STOP
+       PLACE 'U' :S(DOHERE)
+       SW("EXECUTIVITY -1./MAKED..START;G" TAPEUNIT "." TAPELIST "NN.«%F")
+FB
+       SW("IBM.PRINT FILE /P" UNIT ".FINISHED.")
+       OUTPUT = CRLF CRLF CRLF CRLF CRLF CRLF CRLF
+       OUTPUT = CRLF CRLF CRLF CRLF CRLF CRLF CRLF
+       OUTPUT = CRLF CRLF CRLF CRLF CRLF CRLF CRLF
+       CLIST ('//GO.FT11F001' ARB) . SAVE  CRLF = 'XXX'  :F(AB0000RT)
+       (SAVE ',                       ') LEN(71) . SAVE
+       CLIST 'XXX' = CRLF SAVE 'X' CRLF .
+       "//             DCB=(RECFM=FB,LRECL=133,BLKSIZE=3192)" CRLF
+       OUTPUT = PLIST
+       OUTPUT = CRLF CRLF CRLF CRLF CRLF CRLF CRLF
+       OUTPUT = "LIST OF CARDS FOR PROGRAM TO RUN JOB AT STANFORD"
+        OUTPUT = "NOTE THAT 'X' IS IN COLUMN 72 AND INDENTED LINE STARTS AT COLUMN 16"
+       OUTPUT = "ALSO NOTE THAT &&PARMS CARD STARTS IN COLUMN 2"
+       OUTPUT = CRLF CRLF CRLF CRLF CRLF
+       OUTPUT = CLIST "//GO.SYSIN DD *"
+       OUTPUT = " &&PARMS DISK=T,NFILES=" NN ",DUMP=F,LDISK=133,      &&END"
+       OUTPUT = "/*"
+       OUTPUT = CRLF CRLF CRLF CRLF CRLF CRLF
+       OUTPUT = 'PUT '  TAPENAME ',A 7 TRACK TAPE ON 0C0- PROTECTED 556 B.P.I'
+       SW("TIME USED ")
+       OUTPUT = CRLF CRLF CRLF CRLF CRLF CRLF CRLF
+       OUTPUT = 'FINISHED'
+       OUTPUT = ''
+       OUTPUT = ''
+       OUTPUT = ''
+       OUTPUT = ''
+       OUTPUT = (CLOCK('0') - STARTTIME) / 10  ' SECONDS'
+       OUTPUT = ''
+       LOGOUT()        :(END)
+
+DOHERE
+       OTAPELIST = TAPELIST
+       NTPL = "CR-L-T&155"
+WERTL
+       TAPELIST "'" ("/" ARB ) . FILL "'" "." ("NY" ! RPOS(0)) = ''  :F(ALLFINS)
+       FILL "/" (LEN(4) ! ARB) . TFLN ARB ""
+       FILL '.' = ''
+       NTPL = NTPL "W-F&155" FILL "&155" TFLN "&155" "4000B&1550&155"  :(WERTL)
+ALLFINS
+       JRD('CTAPE')
+       SW("EXECUTIVITY -1./CTAPE." TAPEUNIT "&155" NTPL "F&155") :F(BF)
+SSPP
+*
+*
+*INTERESTING FILES:
+* /UT/ TELLER FILE UNTRANSLATED
+* /XT/ TELLER FILE TRANSLATED
+* /TM/ TELLER MESSAGE
+* / NUMBER T NUMBER  / FILE FOR TELLER TO PUNCH
+*
+* REPLACE T WITH P AND TELLER WITH PRINTX IN ABOVE FILE NAMES
+*
+*FIRST PUNCH THE TELLER TAPE
+       SETUPDOCNO()
+       SW(".LOVE2;G'/" BD  UNIT BD "','/UT'.N")
+       MANU 'T'                        :F(DONTPRTEL)
+       SW(".XLATE;G'/UT','/XT'.N")
+       SW(".PRPTP;G'TELETYPE','/TM'.")
+       TEMP = PFX DOCNO "-T1 V" RV BCCBN BD " FOR " UNIT " - TELLER "
+       SW(TEMP "&D")
+       NN = NN + 1
+       ('00' NN) LEN(2) . NN RPOS(0)
+ CLIST = CLIST "//GO.FT11F0" NN " DD DSNAME=C893." BD UNIT RV "T" .
+        ",VOLUME=SER=SYS14,DISP=(NEW,KEEP)" CRLF
+       PLIST = PLIST TEMP CRLF
+       SW(".COPYN;G'/" BD "T" UNIT BD "'.")
+       SW("'/TM','/PLEAD','/XT','/SCOD','/PLEAD','/TM','/PLEAD'.")
+       AFTL('/' BD "T" UNIT BD)
+DONTPRTEL
+       MANU 'P'                        :F(DONTPRPX)
+       SW(".DYLAN;G'/UT','/UP'.")
+*
+*NOW PUNCH THE PRINTEX TAPE
+       SW(".PRPTP;G'TELETYPE','/PM'.")
+       TEMP = PFX DOCNO "-T2 V" RV  BCCBN BD " FOR " UNIT " - PRINTX "
+       SW(TEMP "&D")
+       NN = NN + 1
+       ('00' NN) LEN(2) . NN RPOS(0)
+ CLIST = CLIST "//GO.FT11F0" NN " DD DSNAME=C893." BD UNIT RV "P" .
+        ",VOLUME=SER=SYS14,DISP=(NEW,KEEP)" CRLF
+       PLIST = PLIST TEMP CRLF
+       SW(".XLATE;G'/UP'.'/XP'.N")
+       SW(".COPYN;G'/" BD "P" UNIT BD "'.")
+      SW("'/PM','/PLEAD','/XP','/PRXTR','/PLEAD','/PM','/PLEAD'.")
+       AFTL('/' BD "P" UNIT BD)
+DONTPRPX
+       SW("%F")
+       DF("/" BD UNIT BD )
+       SW("CONTINUE .")
+                       :(LOOP)
+QRAT
+       QTH('/B' QRAT '')              :S(RETURN)
+       JRD(QRAT)
+       SW("QSPL.'/" QRAT "','/B" QRAT "'.")
+       SW("DELETE NAME '/" QRAT "'.")      :(RETURN)
+QTH
+       SW("FILE DIRECTORY")
+       SW("FOR FILE: '" QTH "'COMPLETED")
+       RECLINE " : "              :S(RETURN) F(FRETURN)
+JRD
+       QTH("/" JRD )        :S(RETURN)
+       SW("KDF.R(PIRTLE)" JRD ".'/" JRD "'.F.")          :(RETURN)
+QLOAD
+       SW(";T'/B" QLOAD "'.")            :(RETURN)
+SW
+       SEND(SW)
+       RECLINE = RECVLINE()
+       AA = RECLINE            :(SBB)
+SBACK
+       AA = RECVLINE()          :F(CSW)
+       RECLINE = RECLINE AA
+SBB
+       RECORD = AA
+       SWITCH 'ON' :F(SWPP)
+       OUTPUT = AA
+SWPP
+       AA '"' :S(HAVEBEENLINKEDTO)
+FUCKEDBUT
+  AA ('DRUM SPACE EX' ! '>>' ! '?' ! ("(" ANY(@ALPHABET) ")") ) :S(FOOEY)F(SBACK)
+CSW
+       WAIT()  :(RETURN)
+FOOEY
+       AA 'MORE FOR THIS'      :S(SBACK)
+       OUTPUT = 'ERROR CAUSED BY FOLLOWING LINE:'
+       OUTPUT = AA :(END)
+AFTL
+       TAPELIST = TAPELIST NY "'" AFTL "'."
+       NY = 'NY'
+       RECLINE NUMBER . CSF            :(RETURN)
+PRF
+       PRF "'"         :S(POV)
+       PRF = "'" PRF "'"
+POV
+       SW("PRINT." PRF ".")
+       :(RETURN)
+DF
+       DF POS(0) "'"           :S(DFC)
+       DF = "'" DF "'"
+DFC
+       SW("DELETE NAME " DF ".")
+       :(RETURN)
+*SNOBALL PROGRAM TO EXTRACT APPROPRITE DOCUMENT NUMBER FROM
+*THE FILE NXTN.
+*THIS SUBROUTINE EXPECTS FILES TO BE OF THE FORM:
+*NUMBER    UNIT    BOARDNUMBER     LAST VERSION
+*FOR EXAMPLE:
+*
+* NE10771   CPU     3            1
+*
+*WHICH WOULD MEAN THAT THE LAST VERSION OS NE10771 WAS
+*THE FIRST VERSION AND IT IS BORD NUMBER 3 FOR THE CPU.
+*
+*IF THERE IS A DOCUMENT NUMBER AVAILABLE IT IS INDICATED THUS:
+*
+*NE45689      AVAILABLE
+*
+*ALL OF THE ASSIGNED DOCUMENTS MUST COME FIRST, BEFORE AVAILABE 
+*SPACE
+SETUPDOCNO
+       NXTOUTFILE  = OPENOUT('/NXTOUT')
+       PTLOGFILE = OPENIN('/PTLOG')
+       ASSIGN('PTLOG',PTLOGFILE)
+       ASSIGN('NXTOUT',NXTOUTFILE)
+NXL
+       PIE = PTLOG              :F(ABORRRT)
+BNXL   
+ PIE @S ARB . PFX NUMBER . DOCNO @S UNIT @S BD @S NUMBER . RV REM . ROST .
+                       :S(FPIE)
+       PIE @S ARB . PFX NUMBER . DOCNO @S 'AVAILABLE'  :S(MNT)
+       NXTOUT = PIE            :(NXL)
+MNT
+       PIE = PFX DOCNO ' ' UNIT ' ' BD ' '  '0' :(BNXL)
+FPIE
+       RV = RV + 1
+ NXTOUT = PFX DOCNO ' ' UNIT ' ' BD ' ' RV ' ' MANU ' ' THETIME ' ' TAPENAME ' ' ROST
+FLC
+       NXTOUT = PTLOG                  :S(FLC)
+       CLOSE(NXTOUTFILE)
+       CLOSE(PTLOGFILE)
+       PTLOGFILE = OPENIN('/NXTOUT')
+       NXTOUTFILE = OPENOUT('/PTLOG')
+       ASSIGN('PTLOG',PTLOGFILE)
+       ASSIGN('NXTOUT',NXTOUTFILE)
+ANLP
+       NXTOUT = PTLOG                  :S(ANLP)
+       CLOSE(NXTOUTFILE)
+       CLOSE(PTLOGFILE)
+       :(RETURN)
+HAVEBEENLINKEDTO
+ SW('"' "GOD DAMNED MOTHERFUCKER DON'T LINK TO THIS CCP PROGRAM")
+       :(FUCKEDBUT)
+>.
